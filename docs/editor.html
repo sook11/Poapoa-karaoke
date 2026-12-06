@@ -40,6 +40,8 @@
   .meta input,.meta select{background:var(--panel2);border:1px solid var(--line2);border-radius:8px;padding:6px 8px;width:100%}
   .clock{font-family:Prompt,sans-serif;font-weight:800;font-size:34px;letter-spacing:1px;background:#000;border-radius:10px;padding:2px 14px;min-width:150px;text-align:center;font-variant-numeric:tabular-nums}
   .drop{border:2px dashed var(--line2);border-radius:12px;padding:14px;text-align:center;color:var(--dim);cursor:pointer}
+  .drop.need{border-color:#f59e0b;color:#fcd34d;animation:needp 1.4s ease-in-out infinite}
+  @keyframes needp{50%{box-shadow:0 0 0 4px rgba(245,158,11,.25)}}
   .drop.on{border-color:var(--cyan);color:var(--cyan)}
   .seek{width:100%}
   .stage{background:#00006e;border-radius:14px;min-height:170px;padding:18px 22px;display:flex;flex-direction:column;justify-content:center;gap:14px;position:relative;overflow:hidden}
@@ -69,7 +71,7 @@
   <header>
     <div>
       <h1>ทำเนื้อร้อง <b>MP3</b></h1>
-      <div class="sub">ใส่เพลง MP3 + เนื้อร้อง แล้วกดจังหวะตามเพลง → บันทึกเข้าคลังเพลงของ Poapoa eXtreme Karaoke <span id="ver" class="pill">editor v2.6</span></div>
+      <div class="sub">ใส่เพลง MP3 + เนื้อร้อง แล้วกดจังหวะตามเพลง → บันทึกเข้าคลังเพลงของ Poapoa eXtreme Karaoke <span id="ver" class="pill">editor v2.9</span></div>
     </div>
     <div class="grow"></div>
     <a class="back" href="./">← กลับไปหน้าร้องเพลง</a>
@@ -280,10 +282,12 @@ function renderStage() {
   paintLine($('l1'), lines[li], T);
   paintLine($('l2'), lines[li + 1], T);
   if (!previewing && pointer < flat().length) hint.textContent = 'คำถัดไปที่จะกด: “' + flat()[pointer].u.text + '”';
+  if (!audioFile) hint.textContent = '⚠ ยังไม่ได้เลือกเพลง MP3 — กด “คลิกเพื่อเลือกไฟล์” ในช่อง 1 ก่อน';
 }
 
 function updateButtons() {
   const has = !!audioFile;
+  $('drop').classList.toggle('need', !has);
   ['btnPlay', 'btnBack', 'btnStop', 'seek', 'btnPreview'].forEach((id) => ($(id).disabled = !has));
   const anyTime = lines.some((l) => l.units.some((u) => u.t != null));
   $('btnSave').disabled = !(has && anyTime);
@@ -292,9 +296,13 @@ function updateButtons() {
 }
 
 // ---------- audio ----------
-function loadAudio(file) {
+const ADB = () => new Promise((res, rej) => { const q = indexedDB.open('poapoa-editor', 1); q.onupgradeneeded = () => q.result.createObjectStore('kv'); q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error); });
+async function keepAudio(file) { try { const db = await ADB(); db.transaction('kv', 'readwrite').objectStore('kv').put({ name: file.name, blob: file }, 'audio'); } catch {} }
+async function lastAudio() { try { const db = await ADB(); return await new Promise((res) => { const q = db.transaction('kv').objectStore('kv').get('audio'); q.onsuccess = () => res(q.result); q.onerror = () => res(null); }); } catch { return null; } }
+function loadAudio(file, restoring) {
   if (!file) return;
-  audioFile = file;
+  audioFile = file; if (!restoring) keepAudio(file);
+  $('drop').classList.remove('need');
   audio.src = URL.createObjectURL(file);
   audio.playbackRate = parseFloat($('rate').value);
   $('audioName').textContent = '🎵 ' + file.name;
@@ -475,6 +483,12 @@ function saveDraft() {
   lines = (d.times || []).map((l) => ({ text: l.text, mode: l.mode, units: splitUnits(l.text, l.mode).map((x, i) => ({ text: x, t: l.t[i] ?? null })) }));
   rebuild(true);
   if (d.audioName) setStatus(`กู้งานค้างไว้แล้ว — เลือกไฟล์เพลง “${d.audioName}” อีกครั้งเพื่อทำต่อ`, 'ok');
+  lastAudio().then((a) => {
+    if (a && a.blob && !audioFile && (!d.audioName || a.name === d.audioName)) {
+      loadAudio(new File([a.blob], a.name, { type: a.blob.type || 'audio/mpeg' }), true);
+      setStatus(`กู้งานค้างไว้แล้ว พร้อมเพลง “${a.name}” — ทำต่อได้เลย`, 'ok');
+    }
+  });
 })();
 </script>
 </body>
