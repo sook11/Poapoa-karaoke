@@ -43,7 +43,9 @@
   .drop.on{border-color:var(--cyan);color:var(--cyan)}
   .seek{width:100%}
   .stage{background:#00006e;border-radius:14px;min-height:170px;padding:18px 22px;display:flex;flex-direction:column;justify-content:center;gap:14px;position:relative;overflow:hidden}
-  .stage .l{font-family:Prompt,sans-serif;font-weight:800;font-size:clamp(22px,3.2vw,38px);line-height:1.35;white-space:pre-wrap;color:#fff;text-shadow:0 2px 0 #000}
+  .stage .l{font-family:Prompt,sans-serif;font-weight:800;font-size:clamp(22px,3.2vw,38px);line-height:1.35;white-space:pre-wrap;color:#fff}
+  .stage .u{position:relative;display:inline-block;color:#fff;text-shadow:0 0 3px #000,2px 2px 0 #000,-1px -1px 0 #000,1px -1px 0 #000,-1px 1px 0 #000}
+  .stage .u .f{position:absolute;left:0;top:0;color:#22d3ee;white-space:pre;pointer-events:none}
   .stage .l2{text-align:right;opacity:.9}
   .stage .hint{color:#c7d2fe;font-size:13px;position:absolute;left:14px;bottom:8px;opacity:.8}
   .u{display:inline-block;padding:0}
@@ -67,7 +69,7 @@
   <header>
     <div>
       <h1>ทำเนื้อร้อง <b>MP3</b></h1>
-      <div class="sub">ใส่เพลง MP3 + เนื้อร้อง แล้วกดจังหวะตามเพลง → บันทึกเข้าคลังเพลงของ Poapoa eXtreme Karaoke <span id="ver" class="pill">editor v2.3</span></div>
+      <div class="sub">ใส่เพลง MP3 + เนื้อร้อง แล้วกดจังหวะตามเพลง → บันทึกเข้าคลังเพลงของ Poapoa eXtreme Karaoke <span id="ver" class="pill">editor v2.6</span></div>
     </div>
     <div class="grow"></div>
     <a class="back" href="./">← กลับไปหน้าร้องเพลง</a>
@@ -249,9 +251,11 @@ function paintLine(el, l, T) {
       if (end == null || end <= u.t) end = u.t + 0.6;
       p = T <= u.t ? 0 : T >= end ? 1 : (T - u.t) / (end - u.t);
     }
-    const pct = (p * 100).toFixed(1);
-    s.style.background = `linear-gradient(90deg,#22d3ee ${pct}%,#ffffff ${pct}%)`;
-    s.style.webkitBackgroundClip = 'text'; s.style.backgroundClip = 'text'; s.style.color = 'transparent';
+    if (p > 0) {  // sung part: cyan copy on top of the white text, revealed left to right
+      const f = document.createElement('span'); f.className = 'f'; f.textContent = u.text;
+      f.style.clipPath = `inset(-0.3em ${((1 - p) * 100).toFixed(1)}% -0.3em -0.2em)`;
+      s.appendChild(f);
+    }
     el.appendChild(s);
   });
 }
