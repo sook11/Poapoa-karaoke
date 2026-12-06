@@ -71,7 +71,7 @@
   <header>
     <div>
       <h1>ทำเนื้อร้อง <b>MP3</b></h1>
-      <div class="sub">ใส่เพลง MP3 + เนื้อร้อง แล้วกดจังหวะตามเพลง → บันทึกเข้าคลังเพลงของ Poapoa eXtreme Karaoke <span id="ver" class="pill">editor v2.12</span></div>
+      <div class="sub">ใส่เพลง MP3 + เนื้อร้อง แล้วกดจังหวะตามเพลง → บันทึกเข้าคลังเพลงของ Poapoa eXtreme Karaoke <span id="ver" class="pill">editor v2.14</span></div>
     </div>
     <div class="grow"></div>
     <a class="back" href="./">← กลับไปหน้าร้องเพลง</a>
@@ -122,6 +122,7 @@
             <select id="rate" class="btn" title="ความเร็วเพลงตอนกดจังหวะ (ไม่มีผลกับไฟล์ที่บันทึก)">
               <option value="1">ความเร็ว 1x</option><option value="0.85">0.85x</option><option value="0.75">0.75x</option><option value="0.6">0.6x</option>
             </select>
+            <button id="btnVocal" class="btn" title="ตัดเสียงร้องตรงกลาง (แบบเร็ว) — ฟังแค่ดนตรีระหว่างกดจังหวะ ไม่มีผลกับไฟล์ที่บันทึก">🎤 มีเสียงร้อง</button>
           </div>
         </div>
         <input id="seek" class="seek" type="range" min="0" max="0" step="0.01" value="0" disabled style="margin-top:10px" />
@@ -290,7 +291,7 @@ function renderStage() {
 function updateButtons() {
   const has = !!audioFile;
   $('drop').classList.toggle('need', !has);
-  ['btnPlay', 'btnBack', 'btnStop', 'seek', 'btnPreview'].forEach((id) => ($(id).disabled = !has));
+  ['btnPlay', 'btnBack', 'btnStop', 'seek', 'btnPreview', 'btnVocal'].forEach((id) => ($(id).disabled = !has));
   const anyTime = lines.some((l) => l.units.some((u) => u.t != null));
   $('btnSave').disabled = !(has && anyTime);
   $('btnDownload').disabled = !anyTime;
@@ -328,6 +329,32 @@ $('btnPlay').onclick = togglePlay;
 $('btnBack').onclick = () => { audio.currentTime = Math.max(0, audio.currentTime - 3); };
 $('btnStop').onclick = () => { audio.pause(); audio.currentTime = 0; previewing = false; renderStage(); };
 $('rate').onchange = () => { audio.playbackRate = parseFloat($('rate').value); };
+// quick vocal cut: L-R (high-passed) + bass from L+R, same as the singing page
+let vocalCut = false, vg = null;
+function vocalGraph() {
+  if (vg) return vg;
+  const C = window.AudioContext || window.webkitAudioContext; if (!C) return null;
+  const c = new C(), src = c.createMediaElementSource(audio), sp = c.createChannelSplitter(2), mg = c.createChannelMerger(2);
+  const dl = c.createGain(), dr = c.createGain(), p = c.createGain(), m = c.createGain(), hp = c.createBiquadFilter(), d = c.createGain();
+  const b1 = c.createGain(), b2 = c.createGain(), lp = c.createBiquadFilter(), bo = c.createGain();
+  src.connect(sp); sp.connect(dl, 0); sp.connect(dr, 1); dl.connect(mg, 0, 0); dr.connect(mg, 0, 1);
+  m.gain.value = -1; hp.type = 'highpass'; hp.frequency.value = 150; lp.type = 'lowpass'; lp.frequency.value = 150; b1.gain.value = b2.gain.value = 0.5;
+  sp.connect(p, 0); sp.connect(m, 1); p.connect(hp); m.connect(hp); hp.connect(d); d.connect(mg, 0, 0); d.connect(mg, 0, 1);
+  sp.connect(b1, 0); sp.connect(b2, 1); b1.connect(lp); b2.connect(lp); lp.connect(bo); bo.connect(mg, 0, 0); bo.connect(mg, 0, 1);
+  mg.connect(c.destination);
+  return (vg = { c, dl, dr, d, bo });
+}
+function applyVocal() {
+  const g = vocalCut ? vocalGraph() : vg; if (!g) return;
+  g.dl.gain.value = g.dr.gain.value = vocalCut ? 0 : 1; g.d.gain.value = g.bo.gain.value = vocalCut ? 1 : 0;
+  if (g.c.state === 'suspended') g.c.resume();
+}
+$('btnVocal').onclick = () => {
+  vocalCut = !vocalCut; applyVocal();
+  $('btnVocal').textContent = vocalCut ? '🎤 ตัดเสียงร้องอยู่' : '🎤 มีเสียงร้อง';
+  $('btnVocal').classList.toggle('primary', vocalCut);
+};
+audio.addEventListener('play', () => { if (vg && vg.c.state === 'suspended') vg.c.resume(); });
 $('seek').oninput = (e) => { audio.currentTime = parseFloat(e.target.value); };
 $('btnPreview').onclick = () => { previewing = true; audio.playbackRate = 1; $('rate').value = '1'; audio.currentTime = 0; audio.play(); };
 $('followPreview').onchange = renderStage;
