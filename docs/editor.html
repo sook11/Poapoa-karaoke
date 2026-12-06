@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="theme-color" content="#0b0f19" />
+<link rel="icon" type="image/svg+xml" href="./icon.svg" />
+<title>ทำเนื้อร้อง — Poapoa eXtreme Karaoke</title>
+<style>
+  @font-face{font-family:Prompt;font-weight:600;src:url(./assets/prompt-thai-600-normal-MrdfU7zR.woff2) format("woff2");unicode-range:U+0E01-0E5B,U+200C-200D,U+25CC}
+  @font-face{font-family:Prompt;font-weight:600;src:url(./assets/prompt-latin-600-normal-hKZWXsc1.woff2) format("woff2");unicode-range:U+0000-00FF}
+  @font-face{font-family:Prompt;font-weight:800;src:url(./assets/prompt-thai-800-normal-C5mlVDGm.woff2) format("woff2");unicode-range:U+0E01-0E5B,U+200C-200D,U+25CC}
+  @font-face{font-family:Prompt;font-weight:800;src:url(./assets/prompt-latin-800-normal-DbXlbHGR.woff2) format("woff2");unicode-range:U+0000-00FF}
+  @font-face{font-family:Sarabun;font-weight:400;src:url(./assets/sarabun-thai-400-normal-C2DaJlKK.woff2) format("woff2");unicode-range:U+0E01-0E5B,U+200C-200D,U+25CC}
+  @font-face{font-family:Sarabun;font-weight:400;src:url(./assets/sarabun-latin-400-normal-URPBxl-K.woff2) format("woff2");unicode-range:U+0000-00FF}
+  :root{--bg:#0b0f19;--panel:#111827;--panel2:#0f172a;--line:#1f2937;--line2:#334155;--text:#e2e8f0;--dim:#94a3b8;--cyan:#22d3ee;--amber:#fbbf24;--rose:#fb7185;--green:#34d399}
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--bg);color:var(--text);font-family:Sarabun,"Leelawadee UI",Tahoma,sans-serif;font-size:14px}
+  button,input,select,textarea{font:inherit;color:inherit}
+  .wrap{max-width:1280px;margin:0 auto;padding:12px 16px 24px}
+  header{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+  header h1{font-family:Prompt,sans-serif;font-weight:800;font-size:20px;margin:0}
+  header h1 b{color:var(--cyan);font-weight:800}
+  header .sub{color:var(--dim);font-size:12px}
+  header .grow{flex:1}
+  a.back{color:var(--cyan);text-decoration:none;border:1px solid var(--line2);padding:6px 12px;border-radius:10px;background:var(--panel2)}
+  .grid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:12px}
+  @media (max-width:900px){.grid{grid-template-columns:1fr}}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px}
+  .card h2{font-family:Prompt,sans-serif;font-weight:600;font-size:14px;margin:0 0 8px;color:#cbd5e1}
+  .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .btn{background:#1e293b;border:1px solid var(--line2);border-radius:10px;padding:7px 12px;cursor:pointer}
+  .btn:hover{border-color:var(--cyan)}
+  .btn.primary{background:linear-gradient(90deg,#06b6d4,#2563eb);border-color:transparent;color:#001018;font-weight:700}
+  .btn.warn{color:var(--rose)}
+  .btn:disabled{opacity:.45;cursor:not-allowed}
+  textarea{width:100%;min-height:210px;resize:vertical;background:var(--panel2);border:1px solid var(--line2);border-radius:10px;padding:10px;line-height:1.6}
+  .meta{display:grid;grid-template-columns:auto 1fr auto 1fr;gap:6px 8px;align-items:center}
+  .meta label{color:var(--dim);font-size:12px;text-align:right}
+  .meta input,.meta select{background:var(--panel2);border:1px solid var(--line2);border-radius:8px;padding:6px 8px;width:100%}
+  .clock{font-family:Prompt,sans-serif;font-weight:800;font-size:34px;letter-spacing:1px;background:#000;border-radius:10px;padding:2px 14px;min-width:150px;text-align:center;font-variant-numeric:tabular-nums}
+  .drop{border:2px dashed var(--line2);border-radius:12px;padding:14px;text-align:center;color:var(--dim);cursor:pointer}
+  .drop.on{border-color:var(--cyan);color:var(--cyan)}
+  .seek{width:100%}
+  .stage{background:#00006e;border-radius:14px;min-height:170px;padding:18px 22px;display:flex;flex-direction:column;justify-content:center;gap:14px;position:relative;overflow:hidden}
+  .stage .l{font-family:Prompt,sans-serif;font-weight:800;font-size:clamp(22px,3.2vw,38px);line-height:1.35;white-space:pre-wrap;color:#fff;text-shadow:0 2px 0 #000}
+  .stage .l2{text-align:right;opacity:.9}
+  .stage .hint{color:#c7d2fe;font-size:13px;position:absolute;left:14px;bottom:8px;opacity:.8}
+  .u{display:inline-block;padding:0}
+  .units{max-height:340px;overflow:auto;background:var(--panel2);border:1px solid var(--line2);border-radius:10px;padding:8px}
+  .uline{padding:4px 2px;border-bottom:1px solid #111827;display:flex;flex-wrap:wrap;gap:3px;align-items:center}
+  .uline .no{color:#475569;font-size:11px;width:26px;flex:none;text-align:right;margin-right:4px}
+  .chip{border:1px solid #1e293b;border-radius:6px;padding:1px 5px;cursor:pointer;white-space:pre;font-size:15px;line-height:1.5;background:#0b1222}
+  .chip.done{background:#083344;border-color:#155e75;color:#a5f3fc}
+  .chip.cur{outline:2px solid var(--amber);outline-offset:1px}
+  .keys{color:var(--dim);font-size:12px;line-height:1.7}
+  .keys kbd{background:#1e293b;border:1px solid var(--line2);border-bottom-width:2px;border-radius:5px;padding:0 6px;font-family:inherit;color:#e2e8f0}
+  .status{font-size:12px;color:var(--dim);min-height:18px}
+  .status.ok{color:var(--green)} .status.err{color:var(--rose)}
+  .pill{font-size:12px;border:1px solid var(--line2);border-radius:999px;padding:2px 8px;color:var(--dim)}
+  .progress{height:6px;background:#1e293b;border-radius:99px;overflow:hidden}
+  .progress>div{height:100%;background:var(--cyan);width:0}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>ทำเนื้อร้อง <b>MP3</b></h1>
+      <div class="sub">ใส่เพลง MP3 + เนื้อร้อง แล้วกดจังหวะตามเพลง → บันทึกเข้าคลังเพลงของ Poapoa eXtreme Karaoke <span id="ver" class="pill">editor v2.3</span></div>
+    </div>
+    <div class="grow"></div>
+    <a class="back" href="./">← กลับไปหน้าร้องเพลง</a>
+  </header>
+
+  <div class="grid">
+    <!-- LEFT: lyrics + units -->
+    <div style="display:flex;flex-direction:column;gap:12px">
+      <div class="card">
+        <h2>1) เพลง MP3</h2>
+        <div id="drop" class="drop">ลากไฟล์ MP3 มาวาง หรือ <u>คลิกเพื่อเลือกไฟล์</u><br><span id="audioName" style="color:var(--text)"></span></div>
+        <input id="audioFile" type="file" accept="audio/*,.mp3,.m4a,.wav,.ogg" hidden />
+        <audio id="audio" preload="auto"></audio>
+      </div>
+
+      <div class="card">
+        <h2>2) เนื้อร้อง (บรรทัดละ 1 ท่อน ตามที่อยากให้ขึ้นบนจอ)</h2>
+        <textarea id="lyrics" placeholder="วางเนื้อเพลงที่นี่ เช่น&#10;ผิดที่ฉันไปหลงรักเธอ&#10;ผิดที่เธอมีใจให้ฉัน"></textarea>
+        <div class="row" style="margin-top:8px">
+          <span class="keys">กดจังหวะทีละ</span>
+          <select id="mode" class="btn">
+            <option value="word">คำ (แนะนำ)</option>
+            <option value="char">ตัวอักษร (ละเอียดแบบ eXtreme)</option>
+          </select>
+          <span id="count" class="pill">0 / 0 จังหวะ</span>
+          <div style="flex:1"></div>
+          <button id="btnOpenLrc" class="btn" title="เปิดไฟล์ .lrc ที่เคยทำไว้มาแก้ต่อ">เปิด .lrc เดิม</button>
+          <input id="lrcFile" type="file" accept=".lrc,text/plain" hidden />
+          <button id="btnClear" class="btn warn">ล้างจังหวะทั้งหมด</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>จังหวะที่กดแล้ว <span class="keys">(คลิกที่คำเพื่อย้ายตำแหน่ง/กลับไปฟังตรงนั้น)</span></h2>
+        <div id="units" class="units"></div>
+      </div>
+    </div>
+
+    <!-- RIGHT: player + meta + save -->
+    <div style="display:flex;flex-direction:column;gap:12px">
+      <div class="card">
+        <div class="row" style="justify-content:space-between">
+          <div id="clock" class="clock">0:00.0</div>
+          <div class="row">
+            <button id="btnPlay" class="btn primary" disabled>▶ เล่น</button>
+            <button id="btnBack" class="btn" disabled title="ถอยหลัง 3 วินาที">⏪ 3 วิ</button>
+            <button id="btnStop" class="btn" disabled>■ หยุด</button>
+            <select id="rate" class="btn" title="ความเร็วเพลงตอนกดจังหวะ (ไม่มีผลกับไฟล์ที่บันทึก)">
+              <option value="1">ความเร็ว 1x</option><option value="0.85">0.85x</option><option value="0.75">0.75x</option><option value="0.6">0.6x</option>
+            </select>
+          </div>
+        </div>
+        <input id="seek" class="seek" type="range" min="0" max="0" step="0.01" value="0" disabled style="margin-top:10px" />
+        <div class="stage" id="stage" style="margin-top:10px">
+          <div class="l" id="l1"></div>
+          <div class="l l2" id="l2"></div>
+          <div class="hint" id="hint">เลือกไฟล์ MP3 และใส่เนื้อร้องก่อน</div>
+        </div>
+        <div class="row" style="margin-top:10px">
+          <button id="btnPreview" class="btn" disabled>▶ ทดลองดูตั้งแต่ต้น</button>
+          <label class="keys"><input type="checkbox" id="followPreview" checked /> แสดงตัวหนังสือวิ่งแบบในโปรแกรมร้อง</label>
+        </div>
+        <div class="keys" style="margin-top:8px">
+          <kbd>Space</kbd> เล่น/หยุด &nbsp; <kbd>F5</kbd> หรือ <kbd>Enter</kbd> บันทึกจังหวะคำถัดไป &nbsp; <kbd>Backspace</kbd> ยกเลิกคำล่าสุด &nbsp; <kbd>Esc</kbd> ออกจากช่องพิมพ์<br>
+          <kbd>←</kbd> <kbd>→</kbd> เลื่อนตำแหน่งเนื้อร้อง &nbsp; <kbd>R</kbd> ถอยหลัง 3 วิ
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>3) ข้อมูลเพลง</h2>
+        <div class="meta">
+          <label>ชื่อเพลง</label><input id="mTitle" />
+          <label>ศิลปิน</label><input id="mArtist" />
+          <label>คีย์</label><input id="mKey" placeholder="เช่น C, Gm" />
+          <label>ผู้แต่ง</label><input id="mComposer" />
+          <label>ชุดเพลง</label><input id="mAlbum" />
+          <label>ผู้จัดทำ</label><input id="mBy" />
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>4) บันทึก</h2>
+        <div class="row">
+          <button id="btnSave" class="btn primary" disabled>💾 บันทึกเข้าคลังเพลง</button>
+          <button id="btnDownload" class="btn" disabled>⬇ ดาวน์โหลดไฟล์ .lrc</button>
+        </div>
+        <div class="progress" style="margin-top:10px"><div id="bar"></div></div>
+        <div id="status" class="status" style="margin-top:6px"></div>
+        <div class="keys" style="margin-top:6px">
+          บันทึกเข้าคลังเพลงแล้ว เปิดหน้าร้องเพลง → คลังเพลง → ค้นชื่อเพลง แล้วกดเล่นได้เลย<br>
+          ไฟล์ .lrc ใช้เก็บสำรอง หรือวางไว้ข้างไฟล์ MP3 ชื่อเดียวกันในโฟลเดอร์เพลง โปรแกรมจะจับคู่ให้ตอนเชื่อมโฟลเดอร์
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+'use strict';
+const $ = (id) => document.getElementById(id);
+const audio = $('audio');
+const DRAFT_KEY = 'poapoaEditorDraft';
+let audioFile = null;        // File
+let lines = [];              // [{ text, units: [{ text, t }] }]
+let pointer = 0;             // index into flat units
+let previewing = false;
+
+// ---------- helpers ----------
+const fmtClock = (s) => { s = Math.max(0, s || 0); const m = Math.floor(s / 60); return m + ':' + (s - m * 60).toFixed(1).padStart(4, '0'); };
+const fmtLrc = (s) => { s = Math.max(0, s); const m = Math.floor(s / 60); const r = s - m * 60; return String(m).padStart(2, '0') + ':' + r.toFixed(2).padStart(5, '0'); };
+const isMark = (c) => /\p{M}/u.test(c);
+function getLead() { try { const v = parseFloat(localStorage.getItem('poapoaLyricLead')); return isFinite(v) ? v : 0.7; } catch { return 0.7; } }
+function setStatus(msg, kind = '') { const el = $('status'); el.textContent = msg; el.className = 'status ' + kind; }
+function flat() { const out = []; lines.forEach((l, li) => l.units.forEach((u, ui) => out.push({ u, li, ui }))); return out; }
+
+function splitUnits(line, mode) {
+  const out = [];
+  if (mode === 'char') {
+    for (const ch of line) {
+      if (out.length && (isMark(ch) || /\s/.test(ch))) out[out.length - 1] += ch; else out.push(ch);
+    }
+  } else {
+    const seg = new Intl.Segmenter('th', { granularity: 'word' });
+    for (const s of seg.segment(line)) {
+      if (out.length && !s.isWordLike) out[out.length - 1] += s.segment; else out.push(s.segment);
+    }
+  }
+  return out.filter((u) => u.length);
+}
+
+// Rebuild units from the textarea, keeping times of lines whose text did not change.
+function rebuild(keep = true) {
+  const mode = $('mode').value;
+  const old = new Map();
+  if (keep) lines.forEach((l) => { if (!old.has(l.text + '\u0000' + l.mode)) old.set(l.text + '\u0000' + l.mode, l.units.map((u) => u.t)); });
+  lines = $('lyrics').value.split(/\r?\n/).map((s) => s.replace(/\s+$/, '')).filter((s) => s.trim()).map((text) => {
+    const units = splitUnits(text, mode).map((t) => ({ text: t, t: null }));
+    const prev = old.get(text + '\u0000' + mode);
+    if (prev && prev.length === units.length) units.forEach((u, i) => (u.t = prev[i]));
+    return { text, mode, units };
+  });
+  const f = flat();
+  pointer = f.findIndex((x) => x.u.t == null); if (pointer < 0) pointer = f.length;
+  renderUnits(); renderStage(); saveDraft(); updateButtons();
+}
+
+// ---------- render ----------
+function renderUnits() {
+  const box = $('units'); box.textContent = '';
+  let idx = 0, done = 0, total = 0;
+  lines.forEach((l, li) => {
+    const row = document.createElement('div'); row.className = 'uline';
+    const no = document.createElement('span'); no.className = 'no'; no.textContent = li + 1; row.appendChild(no);
+    l.units.forEach((u) => {
+      const c = document.createElement('span');
+      c.className = 'chip' + (u.t != null ? ' done' : '') + (idx === pointer ? ' cur' : '');
+      c.textContent = u.text; c.title = u.t != null ? fmtClock(u.t) : 'ยังไม่ได้กดจังหวะ';
+      const myIdx = idx;
+      c.onclick = () => { pointer = myIdx; if (u.t != null && audio.src) audio.currentTime = Math.max(0, u.t - 1.5); renderUnits(); renderStage(); };
+      row.appendChild(c); idx++; total++; if (u.t != null) done++;
+    });
+    box.appendChild(row);
+  });
+  $('count').textContent = done + ' / ' + total + ' จังหวะ';
+  const cur = box.querySelector('.chip.cur'); if (cur) cur.scrollIntoView({ block: 'nearest' });
+}
+
+function lineTimes(l) { return l.units.map((u) => u.t).filter((t) => t != null); }
+function paintLine(el, l, T) {
+  el.textContent = '';
+  if (!l) return;
+  const us = l.units;
+  us.forEach((u, i) => {
+    const s = document.createElement('span'); s.className = 'u'; s.textContent = u.text;
+    let p = 0;
+    if (u.t != null && T != null) {
+      let end = null;
+      for (let j = i + 1; j < us.length; j++) if (us[j].t != null) { end = us[j].t; break; }
+      if (end == null || end <= u.t) end = u.t + 0.6;
+      p = T <= u.t ? 0 : T >= end ? 1 : (T - u.t) / (end - u.t);
+    }
+    const pct = (p * 100).toFixed(1);
+    s.style.background = `linear-gradient(90deg,#22d3ee ${pct}%,#ffffff ${pct}%)`;
+    s.style.webkitBackgroundClip = 'text'; s.style.backgroundClip = 'text'; s.style.color = 'transparent';
+    el.appendChild(s);
+  });
+}
+function renderStage() {
+  const hint = $('hint');
+  if (!lines.length) { $('l1').textContent = ''; $('l2').textContent = ''; hint.textContent = audioFile ? 'ใส่เนื้อร้องทางซ้ายก่อน' : 'เลือกไฟล์ MP3 และใส่เนื้อร้องก่อน'; return; }
+  hint.textContent = '';
+  const T = audio.currentTime + ($('followPreview').checked ? getLead() : 0);
+  let li;
+  if (previewing || !audio.paused && pointer >= flat().length) {
+    // like the singing screen: first line that has not finished yet
+    li = lines.findIndex((l, i) => {
+      const ts = lineTimes(l); if (!ts.length) return false;
+      const nxt = lines.slice(i + 1).map(lineTimes).find((x) => x.length);
+      const end = Math.min(ts[ts.length - 1] + 1.2, nxt ? nxt[0] : Infinity);
+      return T < end;
+    });
+    if (li < 0) li = lines.length - 1;
+  } else {
+    const f = flat(); li = pointer < f.length ? f[pointer].li : lines.length - 1;
+  }
+  paintLine($('l1'), lines[li], T);
+  paintLine($('l2'), lines[li + 1], T);
+  if (!previewing && pointer < flat().length) hint.textContent = 'คำถัดไปที่จะกด: “' + flat()[pointer].u.text + '”';
+}
+
+function updateButtons() {
+  const has = !!audioFile;
+  ['btnPlay', 'btnBack', 'btnStop', 'seek', 'btnPreview'].forEach((id) => ($(id).disabled = !has));
+  const anyTime = lines.some((l) => l.units.some((u) => u.t != null));
+  $('btnSave').disabled = !(has && anyTime);
+  $('btnDownload').disabled = !anyTime;
+  $('btnPlay').textContent = audio.paused ? '▶ เล่น' : '❚❚ หยุดชั่วคราว';
+}
+
+// ---------- audio ----------
+function loadAudio(file) {
+  if (!file) return;
+  audioFile = file;
+  audio.src = URL.createObjectURL(file);
+  audio.playbackRate = parseFloat($('rate').value);
+  $('audioName').textContent = '🎵 ' + file.name;
+  if (!$('mTitle').value) {
+    const base = file.name.replace(/\.[^.]+$/, ''); const parts = base.split(/\s+-\s+/);
+    $('mTitle').value = parts[0] || base; if (parts[1] && !$('mArtist').value) $('mArtist').value = parts.slice(1).join(' - ');
+  }
+  updateButtons(); renderStage(); saveDraft();
+}
+audio.addEventListener('loadedmetadata', () => { $('seek').max = audio.duration || 0; });
+audio.addEventListener('play', updateButtons);
+audio.addEventListener('pause', () => { previewing = false; updateButtons(); renderStage(); });
+audio.addEventListener('ended', () => { previewing = false; updateButtons(); });
+$('drop').onclick = () => $('audioFile').click();
+$('audioFile').onchange = (e) => loadAudio(e.target.files[0]);
+['dragover', 'dragenter'].forEach((ev) => $('drop').addEventListener(ev, (e) => { e.preventDefault(); $('drop').classList.add('on'); }));
+['dragleave', 'drop'].forEach((ev) => $('drop').addEventListener(ev, () => $('drop').classList.remove('on')));
+$('drop').addEventListener('drop', (e) => { e.preventDefault(); const f = [...e.dataTransfer.files].find((f) => /\.(mp3|m4a|wav|ogg)$/i.test(f.name) || f.type.startsWith('audio/')); if (f) loadAudio(f); });
+function togglePlay() { if (!audioFile) return; if (audio.paused) audio.play(); else audio.pause(); }
+$('btnPlay').onclick = togglePlay;
+$('btnBack').onclick = () => { audio.currentTime = Math.max(0, audio.currentTime - 3); };
+$('btnStop').onclick = () => { audio.pause(); audio.currentTime = 0; previewing = false; renderStage(); };
+$('rate').onchange = () => { audio.playbackRate = parseFloat($('rate').value); };
+$('seek').oninput = (e) => { audio.currentTime = parseFloat(e.target.value); };
+$('btnPreview').onclick = () => { previewing = true; audio.playbackRate = 1; $('rate').value = '1'; audio.currentTime = 0; audio.play(); };
+$('followPreview').onchange = renderStage;
+
+(function tick() {
+  $('clock').textContent = fmtClock(audio.currentTime);
+  if (document.activeElement !== $('seek')) $('seek').value = audio.currentTime || 0;
+  if (!audio.paused) renderStage();
+  requestAnimationFrame(tick);
+})();
+
+// ---------- tapping ----------
+function stamp() {
+  const f = flat(); if (!audioFile || pointer >= f.length) return;
+  f[pointer].u.t = Math.round(audio.currentTime * 1000) / 1000;
+  pointer++; renderUnits(); renderStage(); saveDraft(); updateButtons();
+}
+function unstamp() {
+  const f = flat(); if (pointer <= 0) return;
+  pointer--; f[pointer].u.t = null; renderUnits(); renderStage(); saveDraft(); updateButtons();
+}
+function move(d) { const n = flat().length; pointer = Math.max(0, Math.min(n, pointer + d)); renderUnits(); renderStage(); }
+document.addEventListener('keydown', (e) => {
+  const typing = ['TEXTAREA', 'INPUT', 'SELECT'].includes(document.activeElement.tagName) && document.activeElement.type !== 'range' && document.activeElement.type !== 'checkbox';
+  if (e.key === 'F5') { e.preventDefault(); if (typing) document.activeElement.blur(); stamp(); return; }  // never reload the page by accident
+  if (typing) { if (e.key === 'Escape') document.activeElement.blur(); return; }
+  if (e.key === ' ') { e.preventDefault(); togglePlay(); }
+  else if (e.key === 'Enter' || e.key === 'ArrowDown') { e.preventDefault(); stamp(); }
+  else if (e.key === 'Backspace') { e.preventDefault(); unstamp(); }
+  else if (e.key === 'ArrowLeft') { e.preventDefault(); move(-1); }
+  else if (e.key === 'ArrowRight') { e.preventDefault(); move(1); }
+  else if (e.key === 'r' || e.key === 'R') { audio.currentTime = Math.max(0, audio.currentTime - 3); }
+});
+$('lyrics').addEventListener('input', () => rebuild(true));
+// buttons give focus back to the page, so Space/Enter keep meaning play/stamp (not "click the button again")
+document.addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) b.blur(); });
+$('mode').onchange = () => rebuild(true);
+$('btnClear').onclick = () => { if (!confirmClear()) return; lines.forEach((l) => l.units.forEach((u) => (u.t = null))); pointer = 0; renderUnits(); renderStage(); saveDraft(); updateButtons(); };
+let clearArmed = 0;
+function confirmClear() { const now = Date.now(); if (now - clearArmed < 3000) { clearArmed = 0; return true; } clearArmed = now; setStatus('กด "ล้างจังหวะทั้งหมด" อีกครั้งภายใน 3 วินาทีเพื่อยืนยัน', 'err'); return false; }
+
+// ---------- LRC ----------
+function buildLrc() {
+  const tag = (k, v) => (v ? `[${k}:${v.replace(/[\]\r\n]/g, ' ').trim()}]\n` : '');
+  let out = tag('ti', $('mTitle').value) + tag('ar', $('mArtist').value) + tag('key', $('mKey').value) +
+            tag('au', $('mComposer').value) + tag('al', $('mAlbum').value) + tag('by', $('mBy').value) + '[re:Poapoa eXtreme Karaoke editor]\n';
+  let skipped = 0;
+  for (const l of lines) {
+    const ts = lineTimes(l); if (!ts.length) { skipped++; continue; }
+    let s = `[${fmtLrc(ts[0])}]`, pending = '';
+    for (const u of l.units) {
+      if (u.t == null) { pending += u.text; continue; }
+      if (pending) { s += pending; pending = ''; }
+      s += `<${fmtLrc(u.t)}>` + u.text;
+    }
+    out += s + pending + '\n';
+  }
+  return { text: out, skipped };
+}
+function parseLrc(txt) {
+  const meta = {}, out = [];
+  const tm = (x) => { const m = x.match(/(\d+):(\d+(?:\.\d+)?)/); return m ? +m[1] * 60 + +m[2] : null; };
+  for (const raw of txt.replace(/^﻿/, '').split(/\r\n|\n|\r/)) {
+    const line = raw.trim(); if (!line) continue;
+    const tg = line.match(/^\[([a-z]+):(.*)\]$/i); if (tg && !/^\d/.test(tg[1])) { meta[tg[1].toLowerCase()] = tg[2].trim(); continue; }
+    let rest = line, m, t0 = null; while ((m = rest.match(/^\[(\d+:\d+(?:\.\d+)?)\]/))) { if (t0 == null) t0 = tm(m[1]); rest = rest.slice(m[0].length); }
+    if (t0 == null) continue;
+    const units = []; let cur = t0;
+    for (const p of rest.split(/(<\d+:\d+(?:\.\d+)?>)/)) { if (!p) continue; const w = p.match(/^<(.+)>$/); if (w) { cur = tm(w[1]); continue; } units.push({ text: p, t: cur }); }
+    if (units.length) out.push({ text: units.map((u) => u.text).join(''), units });
+  }
+  return { meta, lines: out };
+}
+$('btnOpenLrc').onclick = () => $('lrcFile').click();
+$('lrcFile').onchange = async (e) => {
+  const f = e.target.files[0]; if (!f) return;
+  const { meta, lines: ls } = parseLrc(await f.text());
+  if (!ls.length) { setStatus('ไฟล์ .lrc นี้ไม่มีเนื้อร้องที่มีเวลา', 'err'); return; }
+  $('mTitle').value = meta.ti || $('mTitle').value; $('mArtist').value = meta.ar || $('mArtist').value; $('mKey').value = meta.key || '';
+  $('mComposer').value = meta.au || ''; $('mAlbum').value = meta.al || ''; $('mBy').value = meta.by || '';
+  $('mode').value = ls.some((l) => l.units.length > 0 && l.units.every((u) => [...u.text.replace(/\s/g, '')].filter((c) => !isMark(c)).length <= 1)) ? 'char' : 'word';
+  $('lyrics').value = ls.map((l) => l.text).join('\n');
+  lines = ls.map((l) => ({ text: l.text, mode: $('mode').value, units: l.units }));
+  const fl = flat(); pointer = fl.findIndex((x) => x.u.t == null); if (pointer < 0) pointer = fl.length;
+  renderUnits(); renderStage(); saveDraft(); updateButtons(); setStatus('เปิด ' + f.name + ' แล้ว', 'ok');
+};
+$('btnDownload').onclick = () => {
+  const { text, skipped } = buildLrc();
+  const blob = new Blob(['﻿' + text], { type: 'text/plain;charset=utf-8' });
+  const a = document.createElement('a');
+  const base = audioFile ? audioFile.name.replace(/\.[^.]+$/, '') : ($('mTitle').value || 'lyrics');
+  a.href = URL.createObjectURL(blob); a.download = base + '.lrc'; document.body.appendChild(a); a.click(); a.remove();
+  setStatus('ดาวน์โหลด ' + base + '.lrc แล้ว' + (skipped ? ` (มี ${skipped} บรรทัดที่ยังไม่ได้กดจังหวะ จะไม่ขึ้นบนจอ)` : ''), skipped ? 'err' : 'ok');
+};
+
+// ---------- save into the karaoke library (same IndexedDB as the singing page) ----------
+function openDb() {
+  return new Promise((res, rej) => {
+    const r = indexedDB.open('poapoa-karaoke', 1);
+    r.onupgradeneeded = () => { const d = r.result; if (!d.objectStoreNames.contains('songs')) d.createObjectStore('songs', { keyPath: 'id' }); if (!d.objectStoreNames.contains('kv')) d.createObjectStore('kv'); };
+    r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
+  });
+}
+const reqP = (r) => new Promise((res, rej) => { r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+$('btnSave').onclick = async () => {
+  try {
+    const { text, skipped } = buildLrc();
+    $('bar').style.width = '30%';
+    const db = await openDb();
+    const id = ('editor:' + audioFile.name + ':' + audioFile.size).toLowerCase();
+    const rtx = db.transaction(['songs', 'kv'], 'readonly');
+    const all = await reqP(rtx.objectStore('songs').getAll());
+    let next = (await reqP(rtx.objectStore('kv').get('nextCode'))) || 1;
+    const existing = all.find((s) => s.id === id);
+    let code = existing && existing.code;
+    if (!code) {
+      const used = new Set(all.map((s) => String(s.code).toUpperCase()));
+      const base = audioFile.name.replace(/\.[^.]+$/, '');
+      if (/^[0-9A-Za-z]{1,8}$/.test(base) && !used.has(base.toUpperCase())) code = base.toUpperCase();
+      else { do code = String(next++).padStart(5, '0'); while (used.has(code)); }
+    }
+    $('bar').style.width = '60%';
+    const rec = {
+      id, code, title: ($('mTitle').value || audioFile.name).trim(), artist: $('mArtist').value.trim(), type: 'MP4',
+      files: { main: audioFile, lrc: new Blob(['﻿' + text], { type: 'text/plain;charset=utf-8' }) }, addedAt: Date.now(),
+    };
+    const wtx = db.transaction(['songs', 'kv'], 'readwrite');
+    wtx.objectStore('songs').put(rec); wtx.objectStore('kv').put(next, 'nextCode');
+    await new Promise((res, rej) => { wtx.oncomplete = res; wtx.onerror = () => rej(wtx.error); });
+    $('bar').style.width = '100%';
+    setStatus(`บันทึกแล้ว รหัสเพลง ${code} — “${rec.title}”` + (skipped ? ` (มี ${skipped} บรรทัดที่ยังไม่ได้กดจังหวะ)` : ''), skipped ? 'err' : 'ok');
+  } catch (err) { $('bar').style.width = '0'; setStatus('บันทึกไม่สำเร็จ: ' + err.message, 'err'); }
+};
+
+// ---------- draft autosave ----------
+let draftTimer = null;
+function saveDraft() {
+  clearTimeout(draftTimer);
+  draftTimer = setTimeout(() => {
+    try {
+      localStorage.setItem(DRAFT_KEY, JSON.stringify({
+        lyrics: $('lyrics').value, mode: $('mode').value, audioName: audioFile && audioFile.name,
+        meta: ['mTitle', 'mArtist', 'mKey', 'mComposer', 'mAlbum', 'mBy'].map((id) => $(id).value),
+        times: lines.map((l) => ({ text: l.text, mode: l.mode, t: l.units.map((u) => u.t) })),
+      }));
+    } catch {}
+  }, 300);
+}
+['mTitle', 'mArtist', 'mKey', 'mComposer', 'mAlbum', 'mBy'].forEach((id) => $(id).addEventListener('input', saveDraft));
+(function restore() {
+  let d = null; try { d = JSON.parse(localStorage.getItem(DRAFT_KEY) || 'null'); } catch {}
+  if (!d) { renderUnits(); renderStage(); updateButtons(); return; }
+  $('lyrics').value = d.lyrics || ''; $('mode').value = d.mode || 'word';
+  (d.meta || []).forEach((v, i) => ($(['mTitle', 'mArtist', 'mKey', 'mComposer', 'mAlbum', 'mBy'][i]).value = v || ''));
+  lines = (d.times || []).map((l) => ({ text: l.text, mode: l.mode, units: splitUnits(l.text, l.mode).map((x, i) => ({ text: x, t: l.t[i] ?? null })) }));
+  rebuild(true);
+  if (d.audioName) setStatus(`กู้งานค้างไว้แล้ว — เลือกไฟล์เพลง “${d.audioName}” อีกครั้งเพื่อทำต่อ`, 'ok');
+})();
+</script>
+</body>
+</html>
