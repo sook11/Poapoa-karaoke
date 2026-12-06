@@ -71,7 +71,7 @@
   <header>
     <div>
       <h1>ทำเนื้อร้อง <b>MP3</b></h1>
-      <div class="sub">ใส่เพลง MP3 + เนื้อร้อง แล้วกดจังหวะตามเพลง → บันทึกเข้าคลังเพลงของ Poapoa eXtreme Karaoke <span id="ver" class="pill">editor v2.11</span></div>
+      <div class="sub">ใส่เพลง MP3 + เนื้อร้อง แล้วกดจังหวะตามเพลง → บันทึกเข้าคลังเพลงของ Poapoa eXtreme Karaoke <span id="ver" class="pill">editor v2.12</span></div>
     </div>
     <div class="grow"></div>
     <a class="back" href="./">← กลับไปหน้าร้องเพลง</a>
@@ -267,7 +267,8 @@ function renderStage() {
   hint.textContent = '';
   const T = audio.currentTime + ($('followPreview').checked ? getLead() : 0);
   let li;
-  if (previewing || !audio.paused && pointer >= flat().length) {
+  const anyTimed = lines.some((l) => lineTimes(l).length);
+  if (anyTimed && (previewing || !audio.paused && pointer >= flat().length)) {
     // like the singing screen: first line that has not finished yet
     li = lines.findIndex((l, i) => {
       const ts = lineTimes(l); if (!ts.length) return false;
@@ -275,8 +276,9 @@ function renderStage() {
       const end = Math.min(ts[ts.length - 1] + 1.2, nxt ? nxt[0] : Infinity);
       return T < end;
     });
-    if (li < 0) li = lines.length - 1;
+    if (li < 0) { li = lines.length - 1; while (li > 0 && !lineTimes(lines[li]).length) li--; }
   } else {
+    if (previewing && !anyTimed) previewing = false;
     const f = flat(); li = pointer < f.length ? f[pointer].li : lines.length - 1;
   }
   paintLine($('l1'), lines[li], T);
@@ -363,7 +365,7 @@ $('lyrics').addEventListener('input', () => rebuild(true));
 // buttons give focus back to the page, so Space/Enter keep meaning play/stamp (not "click the button again")
 document.addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) b.blur(); });
 $('mode').onchange = () => rebuild(true);
-$('btnClear').onclick = () => { if (!confirmClear()) return; lines.forEach((l) => l.units.forEach((u) => (u.t = null))); pointer = 0; renderUnits(); renderStage(); saveDraft(); updateButtons(); };
+$('btnClear').onclick = () => { if (!confirmClear()) return; lines.forEach((l) => l.units.forEach((u) => (u.t = null))); pointer = 0; previewing = false; renderUnits(); renderStage(); saveDraft(); updateButtons(); };
 let clearArmed = 0;
 function confirmClear() { const now = Date.now(); if (now - clearArmed < 3000) { clearArmed = 0; return true; } clearArmed = now; setStatus('กด "ล้างจังหวะทั้งหมด" อีกครั้งภายใน 3 วินาทีเพื่อยืนยัน', 'err'); return false; }
 
