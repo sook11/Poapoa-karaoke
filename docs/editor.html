@@ -71,7 +71,7 @@
   <header>
     <div>
       <h1>ทำเนื้อร้อง <b>MP3</b></h1>
-      <div class="sub">ใส่เพลง MP3 + เนื้อร้อง แล้วกดจังหวะตามเพลง → บันทึกเข้าคลังเพลงของ Poapoa eXtreme Karaoke <span id="ver" class="pill">editor v2.9</span></div>
+      <div class="sub">ใส่เพลง MP3 + เนื้อร้อง แล้วกดจังหวะตามเพลง → บันทึกเข้าคลังเพลงของ Poapoa eXtreme Karaoke <span id="ver" class="pill">editor v2.11</span></div>
     </div>
     <div class="grow"></div>
     <a class="back" href="./">← กลับไปหน้าร้องเพลง</a>
@@ -427,37 +427,39 @@ function openDb() {
     const r = indexedDB.open('poapoa-karaoke', 1);
     r.onupgradeneeded = () => { const d = r.result; if (!d.objectStoreNames.contains('songs')) d.createObjectStore('songs', { keyPath: 'id' }); if (!d.objectStoreNames.contains('kv')) d.createObjectStore('kv'); };
     r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
+    r.onblocked = () => setStatus('รอหน้าร้องเพลงปล่อยฐานข้อมูล… ถ้านานให้ปิดแล้วเปิดหน้าร้องเพลงใหม่', 'err');
   });
 }
 const reqP = (r) => new Promise((res, rej) => { r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
 $('btnSave').onclick = async () => {
+  if (!audioFile) { setStatus('ยังไม่ได้เลือกเพลง MP3', 'err'); return; }
+  $('btnSave').disabled = true; setStatus('กำลังบันทึก…', 'ok');
   try {
     const { text, skipped } = buildLrc();
     $('bar').style.width = '30%';
     const db = await openDb();
-    const id = ('editor:' + audioFile.name + ':' + audioFile.size).toLowerCase();
-    const rtx = db.transaction(['songs', 'kv'], 'readonly');
-    const all = await reqP(rtx.objectStore('songs').getAll());
-    let next = (await reqP(rtx.objectStore('kv').get('nextCode'))) || 1;
-    const existing = all.find((s) => s.id === id);
-    let code = existing && existing.code;
-    if (!code) {
-      const used = new Set(all.map((s) => String(s.code).toUpperCase()));
-      const base = audioFile.name.replace(/\.[^.]+$/, '');
-      if (/^[0-9A-Za-z]{1,8}$/.test(base) && !used.has(base.toUpperCase())) code = base.toUpperCase();
-      else { do code = String(next++).padStart(5, '0'); while (used.has(code)); }
-    }
     $('bar').style.width = '60%';
+    const id = ('editor:' + audioFile.name + ':' + audioFile.size).toLowerCase();
+    // one quick transaction: no scan of the whole library (it can hold 100,000+ songs)
+    const tx = db.transaction(['songs', 'kv'], 'readwrite'), songs = tx.objectStore('songs'), kv = tx.objectStore('kv');
+    const done = new Promise((res, rej) => { tx.oncomplete = res; tx.onerror = () => rej(tx.error); tx.onabort = () => rej(tx.error || new Error('ยกเลิก')); });
+    const [existing, mpNext, count, idxText] = await Promise.all([reqP(songs.get(id)), reqP(kv.get('mpNext')), reqP(songs.count()), reqP(kv.get('libIdx'))]);
+    let code = existing && existing.code, next = mpNext || 1;
+    if (!code) code = 'MP' + String(next++).padStart(3, '0');
     const rec = {
       id, code, title: ($('mTitle').value || audioFile.name).trim(), artist: $('mArtist').value.trim(), type: 'MP4',
-      files: { main: audioFile, lrc: new Blob(['﻿' + text], { type: 'text/plain;charset=utf-8' }) }, addedAt: Date.now(),
+      files: { main: audioFile, lrc: new Blob(['﻿' + text], { type: 'text/plain;charset=utf-8' }) }, addedAt: (existing && existing.addedAt) || Date.now(),
     };
-    const wtx = db.transaction(['songs', 'kv'], 'readwrite');
-    wtx.objectStore('songs').put(rec); wtx.objectStore('kv').put(next, 'nextCode');
-    await new Promise((res, rej) => { wtx.oncomplete = res; wtx.onerror = () => rej(wtx.error); });
+    songs.put(rec); kv.put(next, 'mpNext');
+    // keep the singing page's quick library index in step (it is rebuilt if it ever disagrees)
+    try {
+      if (idxText) { const o = JSON.parse(idxText); if (o.n === count) { const row = [rec.id, rec.code, rec.title, rec.artist, rec.type, rec.addedAt]; const k = o.rows.findIndex((r) => r[0] === rec.id); if (k >= 0) o.rows[k] = row; else { o.rows.push(row); o.n += 1; } kv.put(JSON.stringify(o), 'libIdx'); } }
+    } catch {}
+    await done; db.close();
     $('bar').style.width = '100%';
-    setStatus(`บันทึกแล้ว รหัสเพลง ${code} — “${rec.title}”` + (skipped ? ` (มี ${skipped} บรรทัดที่ยังไม่ได้กดจังหวะ)` : ''), skipped ? 'err' : 'ok');
-  } catch (err) { $('bar').style.width = '0'; setStatus('บันทึกไม่สำเร็จ: ' + err.message, 'err'); }
+    setStatus(`บันทึกแล้ว รหัสเพลง ${code} — “${rec.title}” (ไปหน้าร้องเพลง → คลังเพลง → ค้น “${rec.title}”)` + (skipped ? ` (มี ${skipped} บรรทัดที่ยังไม่ได้กดจังหวะ)` : ''), skipped ? 'err' : 'ok');
+  } catch (err) { $('bar').style.width = '0'; setStatus('บันทึกไม่สำเร็จ: ' + (err && err.message || err), 'err'); }
+  finally { updateButtons(); }
 };
 
 // ---------- draft autosave ----------
